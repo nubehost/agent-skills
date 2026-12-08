@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "nubehost": {
+      "type": "http",
+      "url": "https://api.nubehost.cloud/mcp"
+    }
+  }
+}
