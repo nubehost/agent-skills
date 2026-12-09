@@ -2,6 +2,11 @@
 
 All notable changes to the NubeHost Agent Skills. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.2.1 — 2026-12-09
+
+- Updated skills: `nubehost-audit-website`, `nubehost-backups-restore`, `nubehost-buy-domain`, `nubehost-buy-hosting`, `nubehost-deploy-moodle`, `nubehost-deploy-website`, `nubehost-deploy-wordpress`, `nubehost-launch-prestashop`, `nubehost-maintain-wordpress`, `nubehost-manage-hosting`, `nubehost-migrate-website`, `nubehost-setup-email`, `nubehost-troubleshoot-website`.
+- Updated: `README.md`.
+
 ## 1.2.0 — 2026-12-08
 
 - One MCP address does everything: `https://api.nubehost.cloud/mcp` now works without signing in (browse, quote, buy for a new customer, e-mail confirmation) and asks for the customer's sign-in only when a tool needs their account. The plugin's MCP server can therefore sell to a person with no NubeHost account. The second address, `/public/mcp`, is gone.

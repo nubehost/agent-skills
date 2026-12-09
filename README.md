@@ -55,6 +55,7 @@ gemini extensions install https://github.com/nubehost/agent-skills
 
 ```bash
 claude mcp add --transport http nubehost https://api.nubehost.cloud/mcp     # Claude Code
+codex mcp add nubehost --url https://api.nubehost.cloud/mcp                # Codex (sign in: codex mcp login nubehost)
 ```
 
 ```json

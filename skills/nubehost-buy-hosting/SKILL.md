@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs HTTPS access to api.nubehost.cloud. Works through MCP (Streamable HTTP) or plain REST with curl or any HTTP client. No NubeHost account is needed to buy; a human always pays.
 metadata:
   author: NubeHost
-  version: "1.2.0"
+  version: "1.2.1"
   homepage: https://nubehost.cloud/skills/nubehost-buy-hosting/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json
@@ -15,7 +15,7 @@ metadata:
 
 NubeHost is a Mexican hosting company based in Monterrey, in business for more than 17 years. Through this API an agent can sell a **WordPress plan** (WP1 to WP4, WordPress preinstalled; WP3 and WP4 for WooCommerce), a **PrestaShop plan** (PS1 to PS4, PrestaShop preinstalled) or a **Moodle plan** (M1, M2, Moodle preinstalled). Every plan is a cPanel account with free SSL, and it can start on a free `<name>.misite.mx` address. Names, resources and prices come from the API (the same data as NubeHost's website), so read them there instead of repeating them from memory.
 
-What the API does **not** sell today: VPS, reseller, email-only or plain cPanel plans without an application. For those, give the customer `https://nubehost.cloud/web-hosting` (or `https://nubehost.mx/servicios-hosting` in Spanish) and let them order in the browser.
+The API sells every plan `list_products` returns: plain web hosting with no application (category `web_hosting`, such as Plan Micro), WordPress and WooCommerce, PrestaShop, Moodle (M1 and M2 on cPanel; M3 to M6 are InterWorx VPS plans, sold only with the customer's own domain and no preinstalled application), e-mail-only and reseller plans. A domain on its own is `nubehost-buy-domain`. Anything `list_products` does not return, such as an unmanaged VPS, is ordered in the browser: `https://nubehost.cloud/web-hosting` (or `https://nubehost.mx/servicios-hosting` in Spanish).
 
 ## Connect to NubeHost
 
@@ -34,7 +34,7 @@ If you installed the NubeHost plugin (Claude Code, Gemini CLI), the MCP server i
 - **Anyone, no account:** `list_products`, `recommend_hosting`, `check_domain` and `get_quote`.
 - **A person with no NubeHost account:** `create_new_customer_checkout` creates their account and the order from a quote. They pay on a link that needs no login.
 - **An existing customer who is not signed in:** `request_order_confirmation` e-mails the account owner a 6-digit code and a link. The order is placed only after `confirm_order` with that code, or after they click the link.
-- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256; metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate), then call the tool again. REST calls use the bearer token from that same flow.
+- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256; metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate; Codex: run `codex mcp login nubehost`, then start a new Codex session, because one already running keeps its old connection), then call the tool again. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
 - **CI such as GitHub Actions:** a deploy token (`nhd_…`) that can only publish one folder of one service (see `nubehost-deploy-website`).
 
 **Errors** are always `{"error": {"code", "message", "next_action", "retryable", "details"}}`. Follow `next_action`. Retry only when `retryable` is `true`, and on `429` wait for `Retry-After`.
