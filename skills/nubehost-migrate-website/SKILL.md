@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs HTTPS access to api.nubehost.cloud, dig and curl. Optional lftp for self-service copies. No NubeHost account is needed to order; a human always pays.
 metadata:
   author: NubeHost
-  version: "1.1.0"
+  version: "1.2.0"
   homepage: https://nubehost.cloud/skills/nubehost-migrate-website/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json
@@ -21,19 +21,18 @@ Use the remote MCP server when your client supports MCP. Otherwise call the REST
 
 | What | URL | Sign-in |
 | --- | --- | --- |
-| MCP, no sign-in (discovery and purchases without an account) | `https://api.nubehost.cloud/public/mcp` | none |
-| MCP, every tool for a customer | `https://api.nubehost.cloud/mcp` | OAuth (the customer's NubeHost login) |
+| MCP, every tool | `https://api.nubehost.cloud/mcp` | none to browse, quote or buy for a new customer; OAuth (the customer's NubeHost login) when a tool needs their account |
 | REST | `https://api.nubehost.cloud/v1/...` | none for discovery and new customers, `Authorization: Bearer <token>` for the rest |
 | OpenAPI | `https://api.nubehost.cloud/openapi.json` (human docs: `/docs`) | none |
 
-Add the MCP server, for example in Claude Code: `claude mcp add --transport http nubehost https://api.nubehost.cloud/mcp`. Cursor and other clients take `{"mcpServers": {"nubehost": {"url": "https://api.nubehost.cloud/mcp"}}}`. Transport: Streamable HTTP.
+If you installed the NubeHost plugin (Claude Code, Gemini CLI), the MCP server is already set up: skip this step. Otherwise add it, for example in Claude Code: `claude mcp add --transport http nubehost https://api.nubehost.cloud/mcp`. Cursor and other clients take `{"mcpServers": {"nubehost": {"url": "https://api.nubehost.cloud/mcp"}}}`. Transport: Streamable HTTP. One server is enough: it works without signing in, and asks for the sign-in only when a tool needs it.
 
 **Who you act for**
 
 - **Anyone, no account:** `list_products`, `recommend_hosting`, `check_domain` and `get_quote`.
 - **A person with no NubeHost account:** `create_new_customer_checkout` creates their account and the order from a quote. They pay on a link that needs no login.
 - **An existing customer who is not signed in:** `request_order_confirmation` e-mails the account owner a 6-digit code and a link. The order is placed only after `confirm_order` with that code, or after they click the link.
-- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). The MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256; metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. REST calls use the bearer token from that same flow.
+- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256; metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate), then call the tool again. REST calls use the bearer token from that same flow.
 - **CI such as GitHub Actions:** a deploy token (`nhd_…`) that can only publish one folder of one service (see `nubehost-deploy-website`).
 
 **Errors** are always `{"error": {"code", "message", "next_action", "retryable", "details"}}`. Follow `next_action`. Retry only when `retryable` is `true`, and on `429` wait for `Retry-After`.

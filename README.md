@@ -5,7 +5,7 @@
 Agent Skills and a remote MCP server that let AI agents (Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and others) find and buy hosting, register domains, launch WordPress, PrestaShop and Moodle, deploy websites without FTP, keep WordPress updated, audit sites and manage existing services at [NubeHost](https://nubehost.cloud), a Mexican hosting company. A person approves every payment.
 
 - Website and skill catalog: https://nubehost.cloud/skills/ (Spanish: https://nubehost.mx/skills/)
-- Remote MCP server: `https://api.nubehost.cloud/mcp` (sign-in with the customer's NubeHost login) and `https://api.nubehost.cloud/public/mcp` (discovery, no sign-in)
+- Remote MCP server: `https://api.nubehost.cloud/mcp` (no sign-in to browse, quote and buy for a new customer; the customer's NubeHost login when a tool needs their account). The plugin already includes it.
 - REST API: `https://api.nubehost.cloud/v1`, OpenAPI at https://api.nubehost.cloud/openapi.json, docs at https://api.nubehost.cloud/docs
 - Discovery index: https://nubehost.cloud/.well-known/agent-skills/index.json
 

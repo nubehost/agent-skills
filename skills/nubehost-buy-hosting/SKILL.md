@@ -1,11 +1,11 @@
 ---
 name: nubehost-buy-hosting
-description: Find, price and order web hosting for a website from an AI agent, with a human approving the payment. Compares NubeHost WordPress, WooCommerce, PrestaShop and Moodle hosting plans by disk, RAM, CPU, PHP processes, mailboxes or student count, returns exact quotes (first payment, renewal, taxes), places the order for a new or existing customer and tracks payment and provisioning until the site is live. Use when the user asks to buy, purchase, order, compare or recommend web hosting, a hosting plan, WordPress hosting, WooCommerce hosting, PrestaShop hosting, Moodle hosting or a server for a small business, blog, online store or school, or to get hosting programmatically through MCP or a REST API.
+description: Find, price and order web hosting for a website from an AI agent, with a human approving the payment. Compares NubeHost web hosting, WordPress, WooCommerce, PrestaShop, Moodle, e-mail and reseller plans by disk, RAM, CPU, PHP processes, mailboxes or student count, returns exact quotes (first payment, renewal, taxes), places the order for a new or existing customer and tracks payment and provisioning until the site is live. Use when the user asks to buy, purchase, order, compare or recommend web hosting, a hosting plan, WordPress hosting, WooCommerce hosting, PrestaShop hosting, Moodle hosting, e-mail hosting, reseller hosting or a server for a small business, blog, online store or school, or to get hosting programmatically through MCP or a REST API.
 license: MIT
 compatibility: Needs HTTPS access to api.nubehost.cloud. Works through MCP (Streamable HTTP) or plain REST with curl or any HTTP client. No NubeHost account is needed to buy; a human always pays.
 metadata:
   author: NubeHost
-  version: "1.1.0"
+  version: "1.2.0"
   homepage: https://nubehost.cloud/skills/nubehost-buy-hosting/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json
@@ -23,19 +23,18 @@ Use the remote MCP server when your client supports MCP. Otherwise call the REST
 
 | What | URL | Sign-in |
 | --- | --- | --- |
-| MCP, no sign-in (discovery and purchases without an account) | `https://api.nubehost.cloud/public/mcp` | none |
-| MCP, every tool for a customer | `https://api.nubehost.cloud/mcp` | OAuth (the customer's NubeHost login) |
+| MCP, every tool | `https://api.nubehost.cloud/mcp` | none to browse, quote or buy for a new customer; OAuth (the customer's NubeHost login) when a tool needs their account |
 | REST | `https://api.nubehost.cloud/v1/...` | none for discovery and new customers, `Authorization: Bearer <token>` for the rest |
 | OpenAPI | `https://api.nubehost.cloud/openapi.json` (human docs: `/docs`) | none |
 
-Add the MCP server, for example in Claude Code: `claude mcp add --transport http nubehost https://api.nubehost.cloud/mcp`. Cursor and other clients take `{"mcpServers": {"nubehost": {"url": "https://api.nubehost.cloud/mcp"}}}`. Transport: Streamable HTTP.
+If you installed the NubeHost plugin (Claude Code, Gemini CLI), the MCP server is already set up: skip this step. Otherwise add it, for example in Claude Code: `claude mcp add --transport http nubehost https://api.nubehost.cloud/mcp`. Cursor and other clients take `{"mcpServers": {"nubehost": {"url": "https://api.nubehost.cloud/mcp"}}}`. Transport: Streamable HTTP. One server is enough: it works without signing in, and asks for the sign-in only when a tool needs it.
 
 **Who you act for**
 
 - **Anyone, no account:** `list_products`, `recommend_hosting`, `check_domain` and `get_quote`.
 - **A person with no NubeHost account:** `create_new_customer_checkout` creates their account and the order from a quote. They pay on a link that needs no login.
 - **An existing customer who is not signed in:** `request_order_confirmation` e-mails the account owner a 6-digit code and a link. The order is placed only after `confirm_order` with that code, or after they click the link.
-- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). The MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256; metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. REST calls use the bearer token from that same flow.
+- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256; metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate), then call the tool again. REST calls use the bearer token from that same flow.
 - **CI such as GitHub Actions:** a deploy token (`nhd_…`) that can only publish one folder of one service (see `nubehost-deploy-website`).
 
 **Errors** are always `{"error": {"code", "message", "next_action", "retryable", "details"}}`. Follow `next_action`. Retry only when `retryable` is `true`, and on `429` wait for `Retry-After`.
@@ -53,7 +52,7 @@ Add the MCP server, for example in Claude Code: `claude mcp add --transport http
 
 ### 1. Understand the site
 
-Ask only for what changes the choice: the application (`wordpress`, `woocommerce`, `prestashop`, `moodle`; `static`, `php` and `other` get no plan from this API), disk for site and mail, number of mailboxes and databases, extra domains, registered students for Moodle, budget, and billing cycle. NubeHost sizes plans on resources, not on a number of visits: for a busy store or site, ask for more RAM, CPU cores or `entry_processes` (simultaneous PHP requests). Use sensible defaults when the customer doesn't know.
+Ask only for what changes the choice: the application (`wordpress`, `woocommerce`, `prestashop`, `moodle`; `static`, `php` or `other` for a site on plain web hosting; `email` for e-mail only; `reseller` for hosting to resell), disk for site and mail, number of mailboxes and databases, extra domains, registered students for Moodle, budget, and billing cycle. NubeHost sizes plans on resources, not on a number of visits: for a busy store or site, ask for more RAM, CPU cores or `entry_processes` (simultaneous PHP requests). Use sensible defaults when the customer doesn't know.
 
 ### 2. Recommend
 
@@ -71,8 +70,8 @@ The answer has `recommended` (plan, cycle, reasons, warnings), `alternatives` an
 
 ### 3. Choose the address
 
-- `free_subdomain`: `<name>.misite.mx`, free, live with no DNS work. Good for starting today.
-- `register`: a new domain bought with the plan. Check it first with `check_domain` (see the `nubehost-buy-domain` skill). M1 and M2 paid annually include a free .com, .com.mx, .org, .info or .net for the first year.
+- `free_subdomain`: `<name>.misite.mx`, free, live with no DNS work. Good for starting today. Not on plans with `domain_required: true` (the larger Moodle plans, M3–M6): those need `register` or `existing`.
+- `register`: a new domain bought with the plan. Check it first with `check_domain` (see the `nubehost-buy-domain` skill). Plans with a `free_domain` in `list_products` include one for the first year on the cycles and extensions it lists.
 - `existing`: a domain the customer already owns. After activation they point it at NubeHost (nameservers `ns1.nubehost.cloud` and `ns2.nubehost.cloud`).
 
 One hosting account per domain: a domain that already has NubeHost hosting is refused.

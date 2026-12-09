@@ -1,6 +1,6 @@
 {
   "name": "nubehost",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Buy, deploy, maintain and audit websites, domains, WordPress, PrestaShop and Moodle from your AI agent with Agent Skills, MCP and REST. Deploys need no FTP, and every payment is approved by a person.",
   "contextFileName": "GEMINI.md",
   "mcpServers": {

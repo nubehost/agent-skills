@@ -2,6 +2,12 @@
 
 All notable changes to the NubeHost Agent Skills. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.2.0 — 2026-12-08
+
+- One MCP address does everything: `https://api.nubehost.cloud/mcp` now works without signing in (browse, quote, buy for a new customer, e-mail confirmation) and asks for the customer's sign-in only when a tool needs their account. The plugin's MCP server can therefore sell to a person with no NubeHost account. The second address, `/public/mcp`, is gone.
+- The whole hosting catalog is for sale through agents: web hosting, e-mail and reseller plans, and Moodle M3–M6 (InterWorx; these need the customer's own domain). `recommend_hosting` accepts `email` and `reseller` and recommends web hosting for static and PHP sites.
+- Skills tell the agent to skip adding the MCP server when the plugin is installed.
+
 ## 1.1.0 — 2026-12-06
 
 - New skills: `nubehost-launch-prestashop`, `nubehost-maintain-wordpress` (WP Toolkit Smart Update and safe automatic updates), `nubehost-audit-website` (NubeHost's server-side account check plus public checks), `nubehost-setup-email` and `nubehost-backups-restore`.
