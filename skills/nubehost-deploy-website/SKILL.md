@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs a terminal with tar (or zip) and curl, and HTTPS access to api.nubehost.cloud. Static sites and PHP only (no Node.js or Python servers on shared hosting). Needs an active NubeHost hosting account and the customer's sign-in, or a deploy token in CI.
 metadata:
   author: NubeHost
-  version: "1.2.1"
+  version: "1.2.2"
   homepage: https://nubehost.cloud/skills/nubehost-deploy-website/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json

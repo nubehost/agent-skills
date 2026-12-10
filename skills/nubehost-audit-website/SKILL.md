@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs HTTPS access to api.nubehost.cloud and the customer's NubeHost sign-in for the account check. The public checks need curl, dig and openssl only.
 metadata:
   author: NubeHost
-  version: "1.2.1"
+  version: "1.2.2"
   homepage: https://nubehost.cloud/skills/nubehost-audit-website/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Restores are done by the customer in cPanel (JetBackup, WP Toolkit). Account checks need the customer's NubeHost sign-in through api.nubehost.cloud. curl for the live checks.
 metadata:
   author: NubeHost
-  version: "1.2.1"
+  version: "1.2.2"
   homepage: https://nubehost.cloud/skills/nubehost-backups-restore/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json

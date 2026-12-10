@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs HTTPS access to api.nubehost.cloud and to the new site. MCP or REST for ordering; curl or any HTTP client for the WordPress REST API. No NubeHost account is needed to order; a human always pays. Updates and audits afterwards need the customer's sign-in.
 metadata:
   author: NubeHost
-  version: "1.2.1"
+  version: "1.2.2"
   homepage: https://nubehost.cloud/skills/nubehost-deploy-wordpress/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json

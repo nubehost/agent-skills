@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs HTTPS access to api.nubehost.cloud. Works through MCP (Streamable HTTP) or plain REST with curl or any HTTP client. No NubeHost account is needed to buy; a human always pays.
 metadata:
   author: NubeHost
-  version: "1.2.1"
+  version: "1.2.2"
   homepage: https://nubehost.cloud/skills/nubehost-buy-hosting/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json
@@ -80,6 +80,8 @@ One hosting account per domain: a domain that already has NubeHost hosting is re
 
 MCP: `get_quote(product_id=45, billing_cycle="annually", domain_mode="free_subdomain", domain_name="panaderia-lupita")`
 
+Signed in as one customer but buying for someone else (a person without an account, or another customer)? Add `for_new_customer=true` (REST: `"for_new_customer": true`), so the quote is not tied to the signed-in account. Every quote's `next_action` names the checkout tool for its buyer. `installed_after_payment` lists exactly what NubeHost installs; on WP4 that is WordPress, and the customer installs WooCommerce from WordPress → Plugins (`ecommerce_note`).
+
 REST:
 
 ```bash
@@ -142,6 +144,8 @@ Poll every 15 to 30 seconds while they pay, then every minute:
 - `get_payment_status(invoice_id)` / `GET /v1/invoices/{invoice_id}/payment`: `unpaid`, then `paid` (`verified_by: "whmcs_invoice"`).
 - `get_order_status(order_id)` / `GET /v1/orders/{order_id}`: `provisioning` goes `awaiting_payment` → `in_progress` → `active`.
 - Without signing in: `get_order_status_by_token(order_access_token)` / `GET /v1/orders/by-token` (token in the `X-Order-Access-Token` header) shows both.
+
+A sign-in lasts 1 hour. If a status call answers 401 while you wait, ask the person to sign in again (Claude Code: `/mcp` → Authenticate; Codex: `codex mcp login nubehost`, then a new Codex session) and call it again; a new customer's order needs no sign-in with `get_order_status_by_token`. Times such as `paid_at` are ISO 8601 with their UTC offset.
 
 When `active`, `services[].site_url` is the live address. WordPress, PrestaShop or Moodle is installed automatically, HTTPS is issued automatically, and the welcome email with the access details reaches the customer. Confirm with `curl -sI <site_url>` (expect `200` or a redirect to the site) before calling it done.
 

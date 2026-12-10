@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs a terminal with curl, dig and openssl. Account checks need the customer's NubeHost sign-in through api.nubehost.cloud (MCP or REST); the public checks need none.
 metadata:
   author: NubeHost
-  version: "1.2.1"
+  version: "1.2.2"
   homepage: https://nubehost.cloud/skills/nubehost-troubleshoot-website/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json

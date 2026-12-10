@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs a terminal with dig (and optionally openssl). Mailboxes are created by the customer in cPanel; the agent never handles mailbox passwords. Account data needs the customer's NubeHost sign-in through api.nubehost.cloud.
 metadata:
   author: NubeHost
-  version: "1.2.1"
+  version: "1.2.2"
   homepage: https://nubehost.cloud/skills/nubehost-setup-email/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json

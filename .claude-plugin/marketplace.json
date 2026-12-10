@@ -10,7 +10,7 @@
       "name": "nubehost",
       "source": "./",
       "description": "Buy, deploy, maintain and audit websites, domains, WordPress, PrestaShop and Moodle from your AI agent with Agent Skills, MCP and REST. Deploys need no FTP, and every payment is approved by a person.",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "homepage": "https://nubehost.cloud/skills/",
       "category": "deployment",
       "keywords": [
