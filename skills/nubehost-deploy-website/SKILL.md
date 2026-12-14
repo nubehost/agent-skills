@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs a terminal with tar (or zip) and curl, and HTTPS access to api.nubehost.cloud. Static sites and PHP only (no Node.js or Python servers on shared hosting). Needs an active NubeHost hosting account and the customer's sign-in, or a deploy token in CI.
 metadata:
   author: NubeHost
-  version: "1.2.2"
+  version: "1.2.3"
   homepage: https://nubehost.cloud/skills/nubehost-deploy-website/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json
@@ -23,7 +23,7 @@ Use the remote MCP server when your client supports MCP. Otherwise call the REST
 
 | What | URL | Sign-in |
 | --- | --- | --- |
-| MCP, every tool | `https://api.nubehost.cloud/mcp` | none to browse, quote or buy for a new customer; OAuth (the customer's NubeHost login) when a tool needs their account |
+| MCP, every tool | `https://api.nubehost.cloud/mcp` | none to browse, quote or buy for a new customer. OAuth (the customer's NubeHost login) when a tool needs their account |
 | REST | `https://api.nubehost.cloud/v1/...` | none for discovery and new customers, `Authorization: Bearer <token>` for the rest |
 | OpenAPI | `https://api.nubehost.cloud/openapi.json` (human docs: `/docs`) | none |
 
@@ -34,7 +34,8 @@ If you installed the NubeHost plugin (Claude Code, Gemini CLI), the MCP server i
 - **Anyone, no account:** `list_products`, `recommend_hosting`, `check_domain` and `get_quote`.
 - **A person with no NubeHost account:** `create_new_customer_checkout` creates their account and the order from a quote. They pay on a link that needs no login.
 - **An existing customer who is not signed in:** `request_order_confirmation` e-mails the account owner a 6-digit code and a link. The order is placed only after `confirm_order` with that code, or after they click the link.
-- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256; metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate; Codex: run `codex mcp login nubehost`, then start a new Codex session, because one already running keeps its old connection), then call the tool again. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
+- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256, metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate, or in Codex: run `codex mcp login nubehost`), then call the tool again. If the tools still don't appear, start a new session of the client. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
+- **No NubeHost tools, or "authentication required" on every call (even on tools that need no sign-in):** the client still holds an expired sign-in (a sign-in lasts 1 hour) and sends it with every call, so the server answers 401 and the client lists no tools. NubeHost is not down. Ask the person to sign in again (Codex: `codex mcp login nubehost`, Claude Code: `/mcp`, nubehost, Authenticate), or to drop the old sign-in to go on without one (Codex: `codex mcp logout nubehost`). Then call the tool again. If the tools still don't appear, start a new session of the client.
 - **CI such as GitHub Actions:** a deploy token (`nhd_…`) that can only publish one folder of one service (see `nubehost-deploy-website`).
 
 **Errors** are always `{"error": {"code", "message", "next_action", "retryable", "details"}}`. Follow `next_action`. Retry only when `retryable` is `true`, and on `429` wait for `Retry-After`.
@@ -95,7 +96,7 @@ A signed-in agent creates a token that can **only deploy this folder of this ser
 
 MCP: `create_deploy_token(service_id=1234, folder="public_html", label="GitHub Actions", expires_in_days=90)`
 
-It is shown once. The customer stores it as the repository secret `NUBEHOST_DEPLOY_TOKEN` and the service id as the variable `NUBEHOST_SERVICE_ID` (repository → Settings → Secrets and variables → Actions). Never write it into the workflow, the chat or the repository. `list_deploy_tokens()` shows the tokens and their last use; `revoke_deploy_token(token_id)` stops one at once.
+It is shown once. The customer stores it as the repository secret `NUBEHOST_DEPLOY_TOKEN` and the service id as the variable `NUBEHOST_SERVICE_ID` (repository → Settings → Secrets and variables → Actions). Never write it into the workflow, the chat or the repository. `list_deploy_tokens()` shows the tokens and their last use. `revoke_deploy_token(token_id)` stops one at once.
 
 `.github/workflows/deploy-nubehost.yml`:
 
@@ -146,7 +147,7 @@ Adapt the build steps and `dist` to the project (Hugo: `hugo --minify` and `publ
 
 ## 5. Fallback: FTPS
 
-Use FTPS only when the API path is not available to the customer. Ask them to create an FTP account limited to the site's folder (cPanel → **FTP Accounts**, *Directory* set to the folder, never empty; guide: `https://nubehost.cloud/kb/cpanel/create-ftp-account-cpanel`) and set the values from **Configure FTP Client** in their own terminal:
+Use FTPS only when the API path is not available to the customer. Ask them to create an FTP account limited to the site's folder (cPanel → **FTP Accounts**, *Directory* set to the folder, never empty, guide: `https://nubehost.cloud/kb/cpanel/create-ftp-account-cpanel`) and set the values from **Configure FTP Client** in their own terminal:
 
 ```bash
 export NUBEHOST_FTP_HOST='server name from Configure FTP Client'
@@ -184,7 +185,7 @@ curl -sSI http://example.com/ | grep -i location    # plain http should redirect
 | `job_in_progress` | Another job runs on that folder. Poll it, then retry. |
 | `service_not_active` | The hosting is suspended or pending (`nubehost-manage-hosting`). |
 | `upload_expired` | More than 30 minutes passed. Call `create_deployment` again. |
-| `archive_too_large` | Over 100 MB. Leave out source maps, videos and node_modules; serve large media elsewhere. |
+| `archive_too_large` | Over 100 MB. Leave out source maps, videos and node_modules. Serve large media elsewhere. |
 | `forbidden` with a deploy token | The token is for another service or folder, or the operation is not a deploy. |
 | `rate_limited` | Wait for `Retry-After`. |
 

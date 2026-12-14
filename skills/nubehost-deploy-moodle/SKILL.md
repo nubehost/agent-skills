@@ -2,10 +2,10 @@
 name: nubehost-deploy-moodle
 description: Launch a Moodle LMS site for a school, academy, university course or company training on NubeHost Moodle hosting from an AI agent. Sizes the plan by registered students, orders it with the customer's approval, waits for the automatic Moodle installation, verifies the site over HTTPS, and guides first setup (site name, language and timezone, categories, courses, users and enrolment, cron). Use when the user asks to set up, host, install, launch or deploy Moodle, an LMS, an online classroom, e-learning or virtual campus, or asks how much Moodle hosting they need for a number of students.
 license: MIT
-compatibility: Needs HTTPS access to api.nubehost.cloud. MCP (Streamable HTTP) or plain REST with curl. No NubeHost account is needed to order; a human always pays.
+compatibility: Needs HTTPS access to api.nubehost.cloud. MCP (Streamable HTTP) or plain REST with curl. No NubeHost account is needed to order. A human always pays.
 metadata:
   author: NubeHost
-  version: "1.2.2"
+  version: "1.2.3"
   homepage: https://nubehost.cloud/skills/nubehost-deploy-moodle/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json
@@ -28,7 +28,7 @@ Use the remote MCP server when your client supports MCP. Otherwise call the REST
 
 | What | URL | Sign-in |
 | --- | --- | --- |
-| MCP, every tool | `https://api.nubehost.cloud/mcp` | none to browse, quote or buy for a new customer; OAuth (the customer's NubeHost login) when a tool needs their account |
+| MCP, every tool | `https://api.nubehost.cloud/mcp` | none to browse, quote or buy for a new customer. OAuth (the customer's NubeHost login) when a tool needs their account |
 | REST | `https://api.nubehost.cloud/v1/...` | none for discovery and new customers, `Authorization: Bearer <token>` for the rest |
 | OpenAPI | `https://api.nubehost.cloud/openapi.json` (human docs: `/docs`) | none |
 
@@ -39,7 +39,8 @@ If you installed the NubeHost plugin (Claude Code, Gemini CLI), the MCP server i
 - **Anyone, no account:** `list_products`, `recommend_hosting`, `check_domain` and `get_quote`.
 - **A person with no NubeHost account:** `create_new_customer_checkout` creates their account and the order from a quote. They pay on a link that needs no login.
 - **An existing customer who is not signed in:** `request_order_confirmation` e-mails the account owner a 6-digit code and a link. The order is placed only after `confirm_order` with that code, or after they click the link.
-- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256; metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate; Codex: run `codex mcp login nubehost`, then start a new Codex session, because one already running keeps its old connection), then call the tool again. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
+- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256, metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate, or in Codex: run `codex mcp login nubehost`), then call the tool again. If the tools still don't appear, start a new session of the client. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
+- **No NubeHost tools, or "authentication required" on every call (even on tools that need no sign-in):** the client still holds an expired sign-in (a sign-in lasts 1 hour) and sends it with every call, so the server answers 401 and the client lists no tools. NubeHost is not down. Ask the person to sign in again (Codex: `codex mcp login nubehost`, Claude Code: `/mcp`, nubehost, Authenticate), or to drop the old sign-in to go on without one (Codex: `codex mcp logout nubehost`). Then call the tool again. If the tools still don't appear, start a new session of the client.
 - **CI such as GitHub Actions:** a deploy token (`nhd_…`) that can only publish one folder of one service (see `nubehost-deploy-website`).
 
 **Errors** are always `{"error": {"code", "message", "next_action", "retryable", "details"}}`. Follow `next_action`. Retry only when `retryable` is `true`, and on `429` wait for `Retry-After`.
@@ -66,7 +67,7 @@ Ask for **registered** students (accounts that exist), not just those online at 
 
 Follow `nubehost-buy-hosting`:
 
-- `get_quote(product_id, billing_cycle="annually", domain_mode=..., domain_name=...)`. A school starting today can use `free_subdomain` (`<name>.misite.mx`) and add its own domain later; with `register` on an annual plan the quote shows whether the domain is free.
+- `get_quote(product_id, billing_cycle="annually", domain_mode=..., domain_name=...)`. A school starting today can use `free_subdomain` (`<name>.misite.mx`) and add its own domain later. With `register` on an annual plan the quote shows whether the domain is free.
 - Show `total_due_now`, `renewal_total` and its date. Get an explicit yes.
 - Check out as `nubehost-buy-hosting` describes (signed in, new customer or e-mail confirmation), give the person the pay link, and poll the order status until `provisioning` is `active`.
 
@@ -79,7 +80,7 @@ curl -sS "$SITE_URL/login/index.php" | grep -io '<title>[^<]*'  # the Moodle log
 
 The customer receives a "Moodle Ready" e-mail with the administrator login. Never ask them to paste it to you. Moodle is installed in Mexican Spanish (`es_mx`), with Mexico City time and sender `noreply@<their domain>`. If Moodle is not installed 30 minutes after `active`, open a ticket.
 
-## 4. First setup (the customer does it in Moodle; you guide)
+## 4. First setup (the customer does it in Moodle and you guide)
 
 Moodle administration happens in its web interface. Walk the customer through these, in order, using NubeHost's guides:
 

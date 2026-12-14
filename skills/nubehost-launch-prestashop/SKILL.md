@@ -2,10 +2,10 @@
 name: nubehost-launch-prestashop
 description: Launch a PrestaShop online store on NubeHost PrestaShop hosting from an AI agent. Sizes and orders a PrestaShop plan (PrestaShop 9 installed automatically after payment), checks the store over HTTPS, then guides the first setup for Mexico (localization, currency, taxes, shipping, payment modules, products) and the move of an existing store. Use when the user asks to create, open, launch, host or migrate a PrestaShop store or online shop, compares PrestaShop with WooCommerce, or wants PrestaShop hosting in Mexico.
 license: MIT
-compatibility: Needs HTTPS access to api.nubehost.cloud. MCP (Streamable HTTP) or plain REST with curl. No NubeHost account is needed to order; a human always pays.
+compatibility: Needs HTTPS access to api.nubehost.cloud. MCP (Streamable HTTP) or plain REST with curl. No NubeHost account is needed to order. A human always pays.
 metadata:
   author: NubeHost
-  version: "1.2.2"
+  version: "1.2.3"
   homepage: https://nubehost.cloud/skills/nubehost-launch-prestashop/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json
@@ -23,7 +23,7 @@ Use the remote MCP server when your client supports MCP. Otherwise call the REST
 
 | What | URL | Sign-in |
 | --- | --- | --- |
-| MCP, every tool | `https://api.nubehost.cloud/mcp` | none to browse, quote or buy for a new customer; OAuth (the customer's NubeHost login) when a tool needs their account |
+| MCP, every tool | `https://api.nubehost.cloud/mcp` | none to browse, quote or buy for a new customer. OAuth (the customer's NubeHost login) when a tool needs their account |
 | REST | `https://api.nubehost.cloud/v1/...` | none for discovery and new customers, `Authorization: Bearer <token>` for the rest |
 | OpenAPI | `https://api.nubehost.cloud/openapi.json` (human docs: `/docs`) | none |
 
@@ -34,7 +34,8 @@ If you installed the NubeHost plugin (Claude Code, Gemini CLI), the MCP server i
 - **Anyone, no account:** `list_products`, `recommend_hosting`, `check_domain` and `get_quote`.
 - **A person with no NubeHost account:** `create_new_customer_checkout` creates their account and the order from a quote. They pay on a link that needs no login.
 - **An existing customer who is not signed in:** `request_order_confirmation` e-mails the account owner a 6-digit code and a link. The order is placed only after `confirm_order` with that code, or after they click the link.
-- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256; metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate; Codex: run `codex mcp login nubehost`, then start a new Codex session, because one already running keeps its old connection), then call the tool again. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
+- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256, metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate, or in Codex: run `codex mcp login nubehost`), then call the tool again. If the tools still don't appear, start a new session of the client. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
+- **No NubeHost tools, or "authentication required" on every call (even on tools that need no sign-in):** the client still holds an expired sign-in (a sign-in lasts 1 hour) and sends it with every call, so the server answers 401 and the client lists no tools. NubeHost is not down. Ask the person to sign in again (Codex: `codex mcp login nubehost`, Claude Code: `/mcp`, nubehost, Authenticate), or to drop the old sign-in to go on without one (Codex: `codex mcp logout nubehost`). Then call the tool again. If the tools still don't appear, start a new session of the client.
 - **CI such as GitHub Actions:** a deploy token (`nhd_…`) that can only publish one folder of one service (see `nubehost-deploy-website`).
 
 **Errors** are always `{"error": {"code", "message", "next_action", "retryable", "details"}}`. Follow `next_action`. Retry only when `retryable` is `true`, and on `429` wait for `Retry-After`.
@@ -74,9 +75,9 @@ curl -sS "$SITE_URL" | grep -io '<title>[^<]*'            # the store's name
 
 The customer receives a "PrestaShop Ready" e-mail with the back-office link: a folder with a random name (never `/admin`), which keeps bots away. They sign in with their own e-mail. Never ask them to paste the password or the back-office address into the chat. If the store is not installed 30 minutes after `active`, open a ticket.
 
-## 4. First setup in the back office (the customer does it; you guide)
+## 4. First setup in the back office (the customer does it and you guide)
 
-1. **Localization**: *International → Localization* → import the **Mexico** pack (currency MXN, IVA taxes, states, units). The store installs in English; the pack and *Languages* switch it to Spanish.
+1. **Localization**: *International → Localization* → import the **Mexico** pack (currency MXN, IVA taxes, states, units). The store installs in English. The pack and *Languages* switch it to Spanish.
 2. **Store details**: *Shop Parameters → Contact* (name, address, e-mail, phone) and *Shop Parameters → General* (enable SSL everywhere).
 3. **Payments**: *Payment → Payment Methods*. Mercado Pago, PayPal and Stripe have official modules. The customer creates their own accounts and pastes the keys into the module, never into the chat.
 4. **Shipping**: *Shipping → Carriers*, with zones and price ranges.

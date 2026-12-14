@@ -2,6 +2,11 @@
 
 All notable changes to the NubeHost Agent Skills. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.2.3 — 2026-12-13
+
+- Every skill says what to do when the NubeHost MCP server lists no tools or answers "authentication required" on every call: the client holds an expired sign-in; sign in again (`codex mcp login nubehost`) or drop it (`codex mcp logout nubehost`). A new client session is needed only if the tools still don't appear.
+- `nubehost-buy-hosting` covers managed Odoo (Starter, Business, Pro): no domain, optional time zone, monthly.
+
 ## 1.2.2 — 2026-12-09
 
 - A signed-in agent can still buy for someone else: `get_quote(for_new_customer=true)` makes a quote that is not tied to the signed-in account, and the new-customer and e-mail-confirmation tools are available while signed in.

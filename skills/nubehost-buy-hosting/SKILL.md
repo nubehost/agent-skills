@@ -2,10 +2,10 @@
 name: nubehost-buy-hosting
 description: Find, price and order web hosting for a website from an AI agent, with a human approving the payment. Compares NubeHost web hosting, WordPress, WooCommerce, PrestaShop, Moodle, e-mail and reseller plans by disk, RAM, CPU, PHP processes, mailboxes or student count, returns exact quotes (first payment, renewal, taxes), places the order for a new or existing customer and tracks payment and provisioning until the site is live. Use when the user asks to buy, purchase, order, compare or recommend web hosting, a hosting plan, WordPress hosting, WooCommerce hosting, PrestaShop hosting, Moodle hosting, e-mail hosting, reseller hosting or a server for a small business, blog, online store or school, or to get hosting programmatically through MCP or a REST API.
 license: MIT
-compatibility: Needs HTTPS access to api.nubehost.cloud. Works through MCP (Streamable HTTP) or plain REST with curl or any HTTP client. No NubeHost account is needed to buy; a human always pays.
+compatibility: Needs HTTPS access to api.nubehost.cloud. Works through MCP (Streamable HTTP) or plain REST with curl or any HTTP client. No NubeHost account is needed to buy. A human always pays.
 metadata:
   author: NubeHost
-  version: "1.2.2"
+  version: "1.2.3"
   homepage: https://nubehost.cloud/skills/nubehost-buy-hosting/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json
@@ -13,9 +13,9 @@ metadata:
 
 # Buy hosting from NubeHost
 
-NubeHost is a Mexican hosting company based in Monterrey, in business for more than 17 years. Through this API an agent can sell a **WordPress plan** (WP1 to WP4, WordPress preinstalled; WP3 and WP4 for WooCommerce), a **PrestaShop plan** (PS1 to PS4, PrestaShop preinstalled) or a **Moodle plan** (M1, M2, Moodle preinstalled). Every plan is a cPanel account with free SSL, and it can start on a free `<name>.misite.mx` address. Names, resources and prices come from the API (the same data as NubeHost's website), so read them there instead of repeating them from memory.
+NubeHost is a Mexican hosting company based in Monterrey, in business for more than 17 years. Through this API an agent can sell a **WordPress plan** (WP1 to WP4, WordPress preinstalled, WP3 and WP4 for WooCommerce), a **PrestaShop plan** (PS1 to PS4, PrestaShop preinstalled) or a **Moodle plan** (M1, M2, Moodle preinstalled). Every plan is a cPanel account with free SSL, and it can start on a free `<name>.misite.mx` address. Names, resources and prices come from the API (the same data as NubeHost's website), so read them there instead of repeating them from memory.
 
-The API sells every plan `list_products` returns: plain web hosting with no application (category `web_hosting`, such as Plan Micro), WordPress and WooCommerce, PrestaShop, Moodle (M1 and M2 on cPanel; M3 to M6 are InterWorx VPS plans, sold only with the customer's own domain and no preinstalled application), e-mail-only and reseller plans. A domain on its own is `nubehost-buy-domain`. Anything `list_products` does not return, such as an unmanaged VPS, is ordered in the browser: `https://nubehost.cloud/web-hosting` (or `https://nubehost.mx/servicios-hosting` in Spanish).
+The API sells every plan `list_products` returns: plain web hosting with no application (category `web_hosting`, such as Plan Micro), WordPress and WooCommerce, PrestaShop, Moodle (M1 and M2 on cPanel, M3 to M6 are InterWorx VPS plans, sold only with the customer's own domain and no preinstalled application), e-mail-only and reseller plans, and managed **Odoo** (Starter, Business, Pro, category `managed_apps`): Odoo needs no domain, takes an optional `timezone`, is billed monthly, and its address arrives by e-mail after setup. A domain on its own is `nubehost-buy-domain`. Anything `list_products` does not return, such as an unmanaged VPS, is ordered in the browser: `https://nubehost.cloud/web-hosting` (or `https://nubehost.mx/servicios-hosting` in Spanish).
 
 ## Connect to NubeHost
 
@@ -23,7 +23,7 @@ Use the remote MCP server when your client supports MCP. Otherwise call the REST
 
 | What | URL | Sign-in |
 | --- | --- | --- |
-| MCP, every tool | `https://api.nubehost.cloud/mcp` | none to browse, quote or buy for a new customer; OAuth (the customer's NubeHost login) when a tool needs their account |
+| MCP, every tool | `https://api.nubehost.cloud/mcp` | none to browse, quote or buy for a new customer. OAuth (the customer's NubeHost login) when a tool needs their account |
 | REST | `https://api.nubehost.cloud/v1/...` | none for discovery and new customers, `Authorization: Bearer <token>` for the rest |
 | OpenAPI | `https://api.nubehost.cloud/openapi.json` (human docs: `/docs`) | none |
 
@@ -34,7 +34,8 @@ If you installed the NubeHost plugin (Claude Code, Gemini CLI), the MCP server i
 - **Anyone, no account:** `list_products`, `recommend_hosting`, `check_domain` and `get_quote`.
 - **A person with no NubeHost account:** `create_new_customer_checkout` creates their account and the order from a quote. They pay on a link that needs no login.
 - **An existing customer who is not signed in:** `request_order_confirmation` e-mails the account owner a 6-digit code and a link. The order is placed only after `confirm_order` with that code, or after they click the link.
-- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256; metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate; Codex: run `codex mcp login nubehost`, then start a new Codex session, because one already running keeps its old connection), then call the tool again. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
+- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256, metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate, or in Codex: run `codex mcp login nubehost`), then call the tool again. If the tools still don't appear, start a new session of the client. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
+- **No NubeHost tools, or "authentication required" on every call (even on tools that need no sign-in):** the client still holds an expired sign-in (a sign-in lasts 1 hour) and sends it with every call, so the server answers 401 and the client lists no tools. NubeHost is not down. Ask the person to sign in again (Codex: `codex mcp login nubehost`, Claude Code: `/mcp`, nubehost, Authenticate), or to drop the old sign-in to go on without one (Codex: `codex mcp logout nubehost`). Then call the tool again. If the tools still don't appear, start a new session of the client.
 - **CI such as GitHub Actions:** a deploy token (`nhd_…`) that can only publish one folder of one service (see `nubehost-deploy-website`).
 
 **Errors** are always `{"error": {"code", "message", "next_action", "retryable", "details"}}`. Follow `next_action`. Retry only when `retryable` is `true`, and on `429` wait for `Retry-After`.
@@ -52,7 +53,7 @@ If you installed the NubeHost plugin (Claude Code, Gemini CLI), the MCP server i
 
 ### 1. Understand the site
 
-Ask only for what changes the choice: the application (`wordpress`, `woocommerce`, `prestashop`, `moodle`; `static`, `php` or `other` for a site on plain web hosting; `email` for e-mail only; `reseller` for hosting to resell), disk for site and mail, number of mailboxes and databases, extra domains, registered students for Moodle, budget, and billing cycle. NubeHost sizes plans on resources, not on a number of visits: for a busy store or site, ask for more RAM, CPU cores or `entry_processes` (simultaneous PHP requests). Use sensible defaults when the customer doesn't know.
+Ask only for what changes the choice: the application (`wordpress`, `woocommerce`, `prestashop`, `moodle`, `static`, `php` or `other` for a site on plain web hosting, `email` for e-mail only, `reseller` for hosting to resell, `odoo` for managed Odoo), disk for site and mail, number of mailboxes and databases, extra domains, registered students for Moodle, budget, and billing cycle. NubeHost sizes plans on resources, not on a number of visits: for a busy store or site, ask for more RAM, CPU cores or `entry_processes` (simultaneous PHP requests). Use sensible defaults when the customer doesn't know.
 
 ### 2. Recommend
 
@@ -66,7 +67,7 @@ curl -s https://api.nubehost.cloud/v1/recommendations \
   -d '{"application": "wordpress", "storage_gb": 5, "email_accounts": 5}'
 ```
 
-The answer has `recommended` (plan, cycle, reasons, warnings), `alternatives` and `unmet_requirements`. If `recommended` is null, say so honestly and offer the website instead. To show the whole catalog, use `list_products(currency="MXN", category=None)` or `GET /v1/products?currency=MXN&category=prestashop`. A plan is a fit when its published resources cover the needs; NubeHost promises no visit count.
+The answer has `recommended` (plan, cycle, reasons, warnings), `alternatives` and `unmet_requirements`. If `recommended` is null, say so honestly and offer the website instead. To show the whole catalog, use `list_products(currency="MXN", category=None)` or `GET /v1/products?currency=MXN&category=prestashop`. A plan is a fit when its published resources cover the needs. NubeHost promises no visit count.
 
 ### 3. Choose the address
 
@@ -80,7 +81,7 @@ One hosting account per domain: a domain that already has NubeHost hosting is re
 
 MCP: `get_quote(product_id=45, billing_cycle="annually", domain_mode="free_subdomain", domain_name="panaderia-lupita")`
 
-Signed in as one customer but buying for someone else (a person without an account, or another customer)? Add `for_new_customer=true` (REST: `"for_new_customer": true`), so the quote is not tied to the signed-in account. Every quote's `next_action` names the checkout tool for its buyer. `installed_after_payment` lists exactly what NubeHost installs; on WP4 that is WordPress, and the customer installs WooCommerce from WordPress → Plugins (`ecommerce_note`).
+Signed in as one customer but buying for someone else (a person without an account, or another customer)? Add `for_new_customer=true` (REST: `"for_new_customer": true`), so the quote is not tied to the signed-in account. Every quote's `next_action` names the checkout tool for its buyer. `installed_after_payment` lists exactly what NubeHost installs. On WP4 that is WordPress, and the customer installs WooCommerce from WordPress → Plugins (`ecommerce_note`).
 
 REST:
 
@@ -145,7 +146,7 @@ Poll every 15 to 30 seconds while they pay, then every minute:
 - `get_order_status(order_id)` / `GET /v1/orders/{order_id}`: `provisioning` goes `awaiting_payment` → `in_progress` → `active`.
 - Without signing in: `get_order_status_by_token(order_access_token)` / `GET /v1/orders/by-token` (token in the `X-Order-Access-Token` header) shows both.
 
-A sign-in lasts 1 hour. If a status call answers 401 while you wait, ask the person to sign in again (Claude Code: `/mcp` → Authenticate; Codex: `codex mcp login nubehost`, then a new Codex session) and call it again; a new customer's order needs no sign-in with `get_order_status_by_token`. Times such as `paid_at` are ISO 8601 with their UTC offset.
+A sign-in lasts 1 hour. If a status call answers 401 while you wait, ask the person to sign in again (Claude Code: `/mcp` → Authenticate, or in Codex: `codex mcp login nubehost`) and call it again. While the client holds an expired sign-in, every call answers 401, even `get_order_status_by_token`, which needs no sign-in: a new sign-in, or dropping the old one (`codex mcp logout nubehost`), fixes it. Times such as `paid_at` are ISO 8601 with their UTC offset.
 
 When `active`, `services[].site_url` is the live address. WordPress, PrestaShop or Moodle is installed automatically, HTTPS is issued automatically, and the welcome email with the access details reaches the customer. Confirm with `curl -sI <site_url>` (expect `200` or a redirect to the site) before calling it done.
 

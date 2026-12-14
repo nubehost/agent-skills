@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs HTTPS access to api.nubehost.cloud and the customer's NubeHost sign-in for the account check. The public checks need curl, dig and openssl only.
 metadata:
   author: NubeHost
-  version: "1.2.2"
+  version: "1.2.3"
   homepage: https://nubehost.cloud/skills/nubehost-audit-website/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json
@@ -26,7 +26,7 @@ Use the remote MCP server when your client supports MCP. Otherwise call the REST
 
 | What | URL | Sign-in |
 | --- | --- | --- |
-| MCP, every tool | `https://api.nubehost.cloud/mcp` | none to browse, quote or buy for a new customer; OAuth (the customer's NubeHost login) when a tool needs their account |
+| MCP, every tool | `https://api.nubehost.cloud/mcp` | none to browse, quote or buy for a new customer. OAuth (the customer's NubeHost login) when a tool needs their account |
 | REST | `https://api.nubehost.cloud/v1/...` | none for discovery and new customers, `Authorization: Bearer <token>` for the rest |
 | OpenAPI | `https://api.nubehost.cloud/openapi.json` (human docs: `/docs`) | none |
 
@@ -37,7 +37,8 @@ If you installed the NubeHost plugin (Claude Code, Gemini CLI), the MCP server i
 - **Anyone, no account:** `list_products`, `recommend_hosting`, `check_domain` and `get_quote`.
 - **A person with no NubeHost account:** `create_new_customer_checkout` creates their account and the order from a quote. They pay on a link that needs no login.
 - **An existing customer who is not signed in:** `request_order_confirmation` e-mails the account owner a 6-digit code and a link. The order is placed only after `confirm_order` with that code, or after they click the link.
-- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256; metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate; Codex: run `codex mcp login nubehost`, then start a new Codex session, because one already running keeps its old connection), then call the tool again. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
+- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256, metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate, or in Codex: run `codex mcp login nubehost`), then call the tool again. If the tools still don't appear, start a new session of the client. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
+- **No NubeHost tools, or "authentication required" on every call (even on tools that need no sign-in):** the client still holds an expired sign-in (a sign-in lasts 1 hour) and sends it with every call, so the server answers 401 and the client lists no tools. NubeHost is not down. Ask the person to sign in again (Codex: `codex mcp login nubehost`, Claude Code: `/mcp`, nubehost, Authenticate), or to drop the old sign-in to go on without one (Codex: `codex mcp logout nubehost`). Then call the tool again. If the tools still don't appear, start a new session of the client.
 - **CI such as GitHub Actions:** a deploy token (`nhd_…`) that can only publish one folder of one service (see `nubehost-deploy-website`).
 
 **Errors** are always `{"error": {"code", "message", "next_action", "retryable", "details"}}`. Follow `next_action`. Retry only when `retryable` is `true`, and on `429` wait for `Retry-After`.
@@ -71,7 +72,7 @@ Poll `get_site_job(job_id)` / `GET /v1/site-jobs/{job_id}` every `poll_after_sec
 - `checked_at`: when the check ran.
 - `findings[]`, worst first, each with `section` (security, wordpress, disk, backups, email, ssl, errors, speed, moodle, database…), `severity` (`bad`, `warn`, `tip`), `title` (Spanish), `title_en`, `detail`, `action` and `links` (NubeHost guides or the cPanel screen).
 
-`status: "failed"` with `audit_failed` means the check could not finish. Try again later; the public checks below still work.
+`status: "failed"` with `audit_failed` means the check could not finish. Try again later. The public checks below still work.
 
 ## 2. Public checks
 
@@ -111,7 +112,7 @@ For the fix, hand over to the skill that does it:
 
 | Code | What to do |
 | --- | --- |
-| `audit_failed` | The server check didn't finish. Retry in a few minutes; report the public checks meanwhile. |
+| `audit_failed` | The server check didn't finish. Retry in a few minutes. Report the public checks meanwhile. |
 | `job_in_progress` | Another job runs on the account. Poll it first. |
 | `service_not_active` | Suspended or pending service (`nubehost-manage-hosting`). |
 | `not_found` | Wrong `service_id`, or the service belongs to another customer. |
