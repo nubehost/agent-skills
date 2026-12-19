@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs HTTPS access to api.nubehost.cloud and the customer's NubeHost sign-in (OAuth through the MCP client, or a bearer token for REST). Paying needs a human.
 metadata:
   author: NubeHost
-  version: "1.2.3"
+  version: "1.3.0"
   homepage: https://nubehost.cloud/skills/nubehost-manage-hosting/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json
@@ -32,7 +32,7 @@ If you installed the NubeHost plugin (Claude Code, Gemini CLI), the MCP server i
 - **Anyone, no account:** `list_products`, `recommend_hosting`, `check_domain` and `get_quote`.
 - **A person with no NubeHost account:** `create_new_customer_checkout` creates their account and the order from a quote. They pay on a link that needs no login.
 - **An existing customer who is not signed in:** `request_order_confirmation` e-mails the account owner a 6-digit code and a link. The order is placed only after `confirm_order` with that code, or after they click the link.
-- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256, metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate, or in Codex: run `codex mcp login nubehost`), then call the tool again. If the tools still don't appear, start a new session of the client. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
+- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys, and cPanel tasks such as mailboxes, subdomains and DNS through `search_cpanel_operations` and `run_cpanel_operation`). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256, metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate, or in Codex: run `codex mcp login nubehost`), then call the tool again. If the tools still don't appear, start a new session of the client. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
 - **No NubeHost tools, or "authentication required" on every call (even on tools that need no sign-in):** the client still holds an expired sign-in (a sign-in lasts 1 hour) and sends it with every call, so the server answers 401 and the client lists no tools. NubeHost is not down. Ask the person to sign in again (Codex: `codex mcp login nubehost`, Claude Code: `/mcp`, nubehost, Authenticate), or to drop the old sign-in to go on without one (Codex: `codex mcp logout nubehost`). Then call the tool again. If the tools still don't appear, start a new session of the client.
 - **CI such as GitHub Actions:** a deploy token (`nhd_…`) that can only publish one folder of one service (see `nubehost-deploy-website`).
 
@@ -61,6 +61,7 @@ If you installed the NubeHost plugin (Claude Code, Gemini CLI), the MCP server i
 | WordPress status and safe updates | `get_wordpress_status(service_id)`, `update_wordpress(service_id)` | `POST /v1/site-jobs/wordpress-status` |
 | Publish files without FTP | `create_deployment(service_id, folder)` | `POST /v1/deployments` |
 | Follow any of the three above | `get_site_job(job_id)` | `GET /v1/site-jobs/{job_id}` |
+| Anything else from cPanel: mailboxes, forwarders, subdomains, DNS records, PHP version, error logs, files (`nubehost-manage-cpanel`) | `search_cpanel_operations(query)`, `run_cpanel_operation(...)` | `GET /v1/cpanel/operations`, `POST /v1/cpanel/calls` |
 
 ```bash
 curl -s https://api.nubehost.cloud/v1/services -H "Authorization: Bearer $NUBEHOST_TOKEN"

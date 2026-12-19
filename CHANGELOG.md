@@ -2,6 +2,12 @@
 
 All notable changes to the NubeHost Agent Skills. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.3.0 — 2026-12-19
+
+- New skill `nubehost-manage-cpanel`: an agent can do what the customer could do in cPanel through NubeHost's cPanel gateway. Four new tools: `search_cpanel_operations`, `run_cpanel_operation`, `confirm_cpanel_change` and `get_cpanel_call`. Reads (error logs, mailboxes, DNS zone, PHP versions, files) run at once. Changes wait for the customer's yes. Deletes, mail leaving the customer's domains, and MX, NS, SPF and DMARC changes wait for the account owner's approval by e-mail.
+- Mailboxes are created without any password in the chat: cPanel e-mails the account owner a link to set it.
+- `nubehost-setup-email` creates mailboxes and forwarders, `nubehost-troubleshoot-website` reads the site's error log, and `nubehost-manage-hosting` points to the cPanel tools.
+
 ## 1.2.3 — 2026-12-13
 
 - Every skill says what to do when the NubeHost MCP server lists no tools or answers "authentication required" on every call: the client holds an expired sign-in; sign in again (`codex mcp login nubehost`) or drop it (`codex mcp logout nubehost`). A new client session is needed only if the tools still don't appear.

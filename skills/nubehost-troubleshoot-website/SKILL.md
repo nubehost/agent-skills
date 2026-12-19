@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs a terminal with curl, dig and openssl. Account checks need the customer's NubeHost sign-in through api.nubehost.cloud (MCP or REST). The public checks need none.
 metadata:
   author: NubeHost
-  version: "1.2.3"
+  version: "1.3.0"
   homepage: https://nubehost.cloud/skills/nubehost-troubleshoot-website/
   mcp-server: https://api.nubehost.cloud/mcp
   openapi: https://api.nubehost.cloud/openapi.json
@@ -34,7 +34,7 @@ If you installed the NubeHost plugin (Claude Code, Gemini CLI), the MCP server i
 - **Anyone, no account:** `list_products`, `recommend_hosting`, `check_domain` and `get_quote`.
 - **A person with no NubeHost account:** `create_new_customer_checkout` creates their account and the order from a quote. They pay on a link that needs no login.
 - **An existing customer who is not signed in:** `request_order_confirmation` e-mails the account owner a 6-digit code and a link. The order is placed only after `confirm_order` with that code, or after they click the link.
-- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256, metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate, or in Codex: run `codex mcp login nubehost`), then call the tool again. If the tools still don't appear, start a new session of the client. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
+- **A signed-in customer:** everything else (services, renewals, audits, WordPress updates, deploys, and cPanel tasks such as mailboxes, subdomains and DNS through `search_cpanel_operations` and `run_cpanel_operation`). These tools say "Needs the customer to sign in". The first call without a sign-in is answered with HTTP 401, and the MCP client runs standard OAuth 2.1 (dynamic client registration, PKCE S256, metadata at `https://api.nubehost.cloud/.well-known/oauth-authorization-server`): a browser opens, the customer reviews the consent page and signs in to the NubeHost client area. If the client does not open it by itself, ask the person to sign in from the client's MCP menu (Claude Code: `/mcp`, pick nubehost, Authenticate, or in Codex: run `codex mcp login nubehost`), then call the tool again. If the tools still don't appear, start a new session of the client. The 401 also carries the usual error JSON whose `next_action` says this. REST calls use the bearer token from that same flow.
 - **No NubeHost tools, or "authentication required" on every call (even on tools that need no sign-in):** the client still holds an expired sign-in (a sign-in lasts 1 hour) and sends it with every call, so the server answers 401 and the client lists no tools. NubeHost is not down. Ask the person to sign in again (Codex: `codex mcp login nubehost`, Claude Code: `/mcp`, nubehost, Authenticate), or to drop the old sign-in to go on without one (Codex: `codex mcp logout nubehost`). Then call the tool again. If the tools still don't appear, start a new session of the client.
 - **CI such as GitHub Actions:** a deploy token (`nhd_…`) that can only publish one folder of one service (see `nubehost-deploy-website`).
 
@@ -98,6 +98,7 @@ curl -sS https://$D/wp-login.php -o /dev/null -w '%{http_code}\n'
 
 - `list_services()`: is the service `Active`? `Suspended` usually follows an unpaid invoice. `renew_service(service_id)` returns the invoice to pay (see `nubehost-manage-hosting`).
 - `audit_service(service_id)`, then `get_site_job(job_id)`: the server-side findings, worst first. Start here when the outside checks look fine.
+- A `500` or a blank page: read the site's error log before guessing, with `run_cpanel_operation(service_id, "Stats", "get_site_errors", {"domain": "example.com", "maxlines": 50})`. Read the file it names with `Fileman::get_file_content`, and fix it with `Fileman::save_file_content` once the customer agrees (`nubehost-manage-cpanel`).
 - `get_usage(service_id)`: disk at 100% breaks uploads, sessions, e-mail and databases. Free space (`https://nubehost.cloud/kb/cpanel/how-to-check-disk-usage-in-cpanel-and-free-up-space-safely`) or upgrade.
 
 ## 5. Escalate with a useful ticket
